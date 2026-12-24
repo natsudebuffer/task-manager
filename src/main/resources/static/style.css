@@ -3,7 +3,7 @@ main { max-width: 480px; margin: 48px auto; padding: 24px 28px; background: #fff
 h1 { font-size: 1.4rem; margin-top: 0; }
 h2 { font-size: 1.1rem; margin: 28px 0 8px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
 label { display: block; margin-bottom: 6px; font-weight: 600; }
-input[type=text], input[type=search] { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 1rem; border: 1px solid #bbb; border-radius: 4px; }
+input[type=text], input[type=search], input[type=password] { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 1rem; border: 1px solid #bbb; border-radius: 4px; }
 button { margin-top: 12px; padding: 8px 20px; font-size: 1rem; color: #fff; background: #2563eb; border: 0; border-radius: 4px; cursor: pointer; }
 button:hover { background: #1d4ed8; }
 .error { color: #b91c1c; margin: 8px 0 0; }
@@ -35,3 +35,22 @@ button.tag-remove:hover { color: #fff; background: #dc2626; }
 .tag-form button { margin: 0; padding: 7px 16px; }
 .tag-form .error { flex-basis: 100%; margin: 0; }
 a { color: #2563eb; }
+
+/* ログイン・新規登録 */
+main.auth { max-width: 380px; }
+.field { margin-bottom: 14px; }
+.hint { margin: 4px 0 0; font-size: .8rem; color: #6b7280; }
+.notice { margin: 0 0 14px; padding: 8px 10px; font-size: .9rem; color: #166534; background: #dcfce7; border-radius: 4px; }
+.auth form button[type=submit] { width: 100%; }
+.auth-switch { margin-top: 24px; padding-top: 18px; border-top: 1px solid #e5e7eb; text-align: center; }
+.auth-switch p { margin: 0 0 10px; font-size: .9rem; color: #4b5563; }
+a.button-link { display: block; padding: 8px 20px; font-size: 1rem; color: #2563eb; text-decoration: none; border: 1px solid #2563eb; border-radius: 4px; }
+a.button-link:hover { background: #eff6ff; }
+
+/* タスク管理画面の上部(ログイン中のユーザーとログアウト) */
+.userbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.userbar h1 { margin-bottom: 8px; }
+.userbar-user { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: #4b5563; }
+.userbar-user button { margin: 0; padding: 4px 12px; font-size: .85rem; }
+button.secondary { color: #374151; background: #e5e7eb; }
+button.secondary:hover { background: #d1d5db; }

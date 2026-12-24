@@ -8,7 +8,13 @@
 </head>
 <body>
 <main>
-    <h1>タスク管理</h1>
+    <header class="userbar">
+        <h1>タスク管理</h1>
+        <div class="userbar-user">
+            <span>ログイン中: <strong id="current-user"></strong></span>
+            <button type="button" class="secondary" id="logout">ログアウト</button>
+        </div>
+    </header>
 
     <form id="task-form">
         <label for="name">タスク名</label>
@@ -31,6 +37,7 @@
     <p id="empty" hidden>登録されたタスクはありません。</p>
     <ul id="task-list"></ul>
 </main>
+<script src="/common.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ログイン</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="auth">
+    <h1>ログイン</h1>
+
+    <p class="notice" id="notice" hidden></p>
+
+    <form id="login-form">
+        <div class="field">
+            <label for="loginId">ID</label>
+            <input type="text" id="loginId" name="loginId" autocomplete="username"
+                   autocapitalize="off" spellcheck="false" required autofocus>
+        </div>
+        <div class="field">
+            <label for="password">パスワード</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required>
+        </div>
+        <p class="error" id="error" hidden></p>
+        <button type="submit">ログイン</button>
+    </form>
+
+    <div class="auth-switch">
+        <p>アカウントをお持ちでない方は、こちらから登録できます。</p>
+        <a class="button-link" id="register-link" href="/register.html">新規登録</a>
+    </div>
+</main>
+<script src="/common.js"></script>
+<script src="/login.js"></script>
+</body>
+</html>
