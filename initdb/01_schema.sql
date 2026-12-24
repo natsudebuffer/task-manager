@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- タスク管理
 CREATE TABLE IF NOT EXISTS tasks (
     id       BIGINT       NOT NULL AUTO_INCREMENT,
-    user_id  BIGINT       NOT NULL,
+    user_id  BIGINT       NULL COMMENT 'ログイン機能の実装後に NOT NULL へ変更する',
     name     VARCHAR(255) NOT NULL,
     due_at   DATETIME     NULL COMMENT '期限',
     PRIMARY KEY (id),
