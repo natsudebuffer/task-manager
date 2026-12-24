@@ -67,6 +67,13 @@ function renderTask(task) {
     row.append(nameButton, deleteButton);
     li.append(row);
 
+    if (task.dueAt) {
+        const due = document.createElement('p');
+        due.className = 'due';
+        due.textContent = `期日: ${formatDue(parseDue(task.dueAt))}`;
+        li.append(due);
+    }
+
     if (task.tags.length > 0) {
         const tagsEl = document.createElement('ul');
         tagsEl.className = 'tags';
@@ -90,9 +97,128 @@ function renderTask(task) {
     }
 
     if (selected) {
-        li.append(renderTagForm(task));
+        li.append(renderDueForm(task), renderTagForm(task));
     }
     return li;
+}
+
+// ---- 期日(年・月・日・時を選択式で入力する) ----
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// "2026-12-31T17:00:00" → { year, month, day, hour, minute }
+function parseDue(text) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(text || '');
+    if (!m) {
+        return null;
+    }
+    return { year: +m[1], month: +m[2], day: +m[3], hour: +m[4], minute: +m[5] };
+}
+
+function formatDue(d) {
+    return `${d.year}年${d.month}月${d.day}日 ${pad2(d.hour)}:${pad2(d.minute)}`;
+}
+
+function daysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+}
+
+function makeSelect(label, from, to, selected, suffix) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', label);
+    fillSelect(select, from, to, selected, suffix);
+    return select;
+}
+
+function fillSelect(select, from, to, selected, suffix) {
+    select.replaceChildren();
+    for (let v = from; v <= to; v++) {
+        const option = document.createElement('option');
+        option.value = String(v);
+        option.textContent = `${v}${suffix}`;
+        option.selected = v === selected;
+        select.append(option);
+    }
+}
+
+function renderDueForm(task) {
+    const now = new Date();
+    const current = parseDue(task.dueAt) || {
+        year: now.getFullYear(),
+        month: now.getMonth() + 1,
+        day: now.getDate(),
+        hour: now.getHours(),
+    };
+    // 選べる年は「去年〜10年後」。すでに範囲外の期日が入っている場合も、その年は選べるようにする
+    const yearFrom = Math.min(now.getFullYear() - 1, current.year);
+    const yearTo = Math.max(now.getFullYear() + 10, current.year);
+
+    const dueForm = document.createElement('form');
+    dueForm.className = 'due-form';
+
+    const label = document.createElement('span');
+    label.className = 'due-label';
+    label.textContent = '期日';
+
+    const yearSelect = makeSelect('年', yearFrom, yearTo, current.year, '年');
+    const monthSelect = makeSelect('月', 1, 12, current.month, '月');
+    const daySelect = makeSelect('日', 1, daysInMonth(current.year, current.month), current.day, '日');
+    const hourSelect = makeSelect('時', 0, 23, current.hour, '時');
+
+    // 年・月を変えたら、その月の日数に合わせて「日」の選択肢を作り直す(2月30日などを選べなくする)
+    const refreshDays = () => {
+        const last = daysInMonth(+yearSelect.value, +monthSelect.value);
+        const day = Math.min(+daySelect.value, last);
+        fillSelect(daySelect, 1, last, day, '日');
+    };
+    yearSelect.addEventListener('change', refreshDays);
+    monthSelect.addEventListener('change', refreshDays);
+
+    const setButton = document.createElement('button');
+    setButton.type = 'submit';
+    setButton.textContent = '設定';
+
+    const error = document.createElement('p');
+    error.className = 'error';
+    error.hidden = true;
+
+    dueForm.append(label, yearSelect, monthSelect, daySelect, hourSelect, setButton);
+
+    if (task.dueAt) {
+        const clearButton = document.createElement('button');
+        clearButton.type = 'button';
+        clearButton.className = 'secondary';
+        clearButton.textContent = '解除';
+        clearButton.addEventListener('click', () => saveDue(task.id, null, error));
+        dueForm.append(clearButton);
+    }
+    dueForm.append(error);
+
+    dueForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const dueAt = `${yearSelect.value}-${pad2(monthSelect.value)}-${pad2(daySelect.value)}T${pad2(hourSelect.value)}:00:00`;
+        saveDue(task.id, dueAt, error);
+    });
+    return dueForm;
+}
+
+async function saveDue(taskId, dueAt, errorEl) {
+    const res = await fetch(`${API}/${taskId}/due`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dueAt }),
+    });
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        errorEl.textContent = body.message || '期日を設定できませんでした。';
+        errorEl.hidden = false;
+        // タスクが他で削除されていた場合は、一覧を更新して選択を解除する
+        if (res.status === 404) {
+            await loadTasks();
+        }
+        return;
+    }
+    await loadTasks();
 }
 
 function renderTagForm(task) {
