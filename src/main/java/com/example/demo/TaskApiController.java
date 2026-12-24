@@ -1,8 +1,11 @@
 package com.example.demo;
 
 import java.net.URI;
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,16 +36,43 @@ public class TaskApiController {
     }
 
     /**
-     * タスク一覧(新しい順)。
-     * q を指定すると、タスク名またはタグ名に q を含むタスクだけに絞り込む(前後の空白は無視、空なら全件)
+     * タスク一覧。並び順は sort で指定する。
+     * <ul>
+     *   <li>(省略)/ created: 登録が新しい順</li>
+     *   <li>created_asc: 登録が古い順</li>
+     *   <li>due_asc: 期日が近い(早い)順</li>
+     *   <li>due_desc: 期日が遠い(遅い)順</li>
+     * </ul>
+     * 期日順のとき、期日が未設定のタスクは常に最後に並ぶ。期日が同じタスクは登録が新しい順。
+     * q を指定すると、タスク名またはタグ名に q を含むタスクだけに絞り込む(前後の空白は無視、空なら全件)。
+     * sort の値が不正なら 400
      */
     @GetMapping
-    public List<TaskResponse> list(@RequestParam(name = "q", required = false) String q) {
+    public ResponseEntity<?> list(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "sort", required = false) String sort) {
+        Comparator<Task> order;
+        switch (sort == null ? "" : sort) {
+            case "", "created" -> order = null;
+            case "created_asc" -> order = Comparator.comparing(Task::getId);
+            case "due_asc" -> order = Comparator.comparing(Task::getDueAt,
+                    Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()));
+            case "due_desc" -> order = Comparator.comparing(Task::getDueAt,
+                    Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder()));
+            default -> {
+                return badRequest("sort は created、created_asc、due_asc、due_desc のいずれかを指定してください。");
+            }
+        }
         String keyword = q == null ? "" : q.strip();
         List<Task> tasks = keyword.isEmpty()
                 ? taskRepository.findAllByOrderByIdDesc()
                 : taskRepository.search("%" + escapeLike(keyword) + "%");
-        return tasks.stream().map(TaskResponse::from).toList();
+        // 取得した時点で「登録が新しい順」。stream の sorted は安定ソートなので、期日が同じなら新しい順のまま残る
+        Stream<Task> stream = tasks.stream();
+        if (order != null) {
+            stream = stream.sorted(order);
+        }
+        return ResponseEntity.ok(stream.map(TaskResponse::from).toList());
     }
 
     /** LIKE の特殊文字(% _)と、エスケープ文字(!)を、文字そのものとして扱えるようにする */

@@ -18,8 +18,16 @@
     </form>
 
     <h2>タスク一覧</h2>
-    <input type="search" id="search" maxlength="100" autocomplete="off"
-           placeholder="タスク名・タグで検索" aria-label="タスク名・タグで検索">
+    <div class="list-controls">
+        <input type="search" id="search" maxlength="100" autocomplete="off"
+               placeholder="タスク名・タグで検索" aria-label="タスク名・タグで検索">
+        <select id="sort" aria-label="並び順">
+            <option value="created">登録が新しい順</option>
+            <option value="created_asc">登録が古い順</option>
+            <option value="due_asc">期日が近い順</option>
+            <option value="due_desc">期日が遠い順</option>
+        </select>
+    </div>
     <p id="empty" hidden>登録されたタスクはありません。</p>
     <ul id="task-list"></ul>
 </main>
