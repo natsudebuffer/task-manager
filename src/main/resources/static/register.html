@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>新規登録</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="auth">
+    <h1>新規登録</h1>
+
+    <form id="register-form">
+        <div class="field">
+            <label for="loginId">ID</label>
+            <input type="text" id="loginId" name="loginId" autocomplete="username"
+                   autocapitalize="off" spellcheck="false" required autofocus
+                   pattern="[A-Za-z0-9]{4,50}" minlength="4" maxlength="50"
+                   title="半角の英数字のみ、4〜50文字">
+            <p class="hint">半角の英数字のみ、4〜50文字</p>
+        </div>
+        <div class="field">
+            <label for="password">パスワード</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" required
+                   pattern="[A-Za-z0-9]{8,64}" minlength="8" maxlength="64"
+                   title="半角の英数字のみ、8〜64文字">
+            <p class="hint">半角の英数字のみ、8〜64文字</p>
+        </div>
+        <p class="error" id="error" hidden></p>
+        <button type="submit">登録する</button>
+    </form>
+
+    <div class="auth-switch">
+        <a href="/login.html">ログイン画面へ戻る</a>
+    </div>
+</main>
+<script src="/common.js"></script>
+<script src="/register.js"></script>
+</body>
+</html>

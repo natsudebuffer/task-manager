@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** タスクの REST API(JSON)。画面はこの API を fetch で呼び出す */
+/** タスクの REST API(JSON)。画面はこの API を fetch で呼び出す。ログイン中のユーザー自身のタスクだけを扱う */
 @RestController
 @RequestMapping("/api/tasks")
 public class TaskApiController {
@@ -29,10 +30,13 @@ public class TaskApiController {
 
     private final TaskRepository taskRepository;
     private final TagRepository tagRepository;
+    private final UserRepository userRepository;
 
-    public TaskApiController(TaskRepository taskRepository, TagRepository tagRepository) {
+    public TaskApiController(TaskRepository taskRepository, TagRepository tagRepository,
+            UserRepository userRepository) {
         this.taskRepository = taskRepository;
         this.tagRepository = tagRepository;
+        this.userRepository = userRepository;
     }
 
     /**
@@ -49,6 +53,7 @@ public class TaskApiController {
      */
     @GetMapping
     public ResponseEntity<?> list(
+            @AuthenticationPrincipal AppUserDetails user,
             @RequestParam(name = "q", required = false) String q,
             @RequestParam(name = "sort", required = false) String sort) {
         Comparator<Task> order;
@@ -65,8 +70,8 @@ public class TaskApiController {
         }
         String keyword = q == null ? "" : q.strip();
         List<Task> tasks = keyword.isEmpty()
-                ? taskRepository.findAllByOrderByIdDesc()
-                : taskRepository.search("%" + escapeLike(keyword) + "%");
+                ? taskRepository.findAllByUserIdOrderByIdDesc(user.getId())
+                : taskRepository.search(user.getId(), "%" + escapeLike(keyword) + "%");
         // 取得した時点で「登録が新しい順」。stream の sorted は安定ソートなので、期日が同じなら新しい順のまま残る
         Stream<Task> stream = tasks.stream();
         if (order != null) {
@@ -82,7 +87,7 @@ public class TaskApiController {
 
     /** タスクを登録する。入力が不正なら 400 */
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody TaskRequest request) {
+    public ResponseEntity<?> create(@AuthenticationPrincipal AppUserDetails user, @RequestBody TaskRequest request) {
         String name = request == null || request.name() == null ? "" : request.name().strip();
         if (name.isEmpty()) {
             return badRequest("タスク名を入力してください。");
@@ -92,28 +97,31 @@ public class TaskApiController {
         }
         Task task = new Task();
         task.setName(name);
+        task.setUser(userRepository.getReferenceById(user.getId()));
         Task saved = taskRepository.save(task);
         return ResponseEntity.created(URI.create("/api/tasks/" + saved.getId())).body(TaskResponse.from(saved));
     }
 
-    /** タスクを削除する。存在しない ID は 404 */
+    /** タスクを削除する。存在しない ID、または他のユーザーのタスクは 404 */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable("id") Long id) {
-        if (!taskRepository.existsById(id)) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AppUserDetails user, @PathVariable("id") Long id) {
+        Task task = taskRepository.findByIdAndUserId(id, user.getId()).orElse(null);
+        if (task == null) {
             return ResponseEntity.notFound().build();
         }
-        taskRepository.deleteById(id);
+        taskRepository.delete(task);
         return ResponseEntity.noContent().build();
     }
 
     /**
      * タスクの期日を設定する。dueAt が null なら期日を解除する。
-     * 日時の形式が不正(存在しない日付を含む)なら 400、タスクがなければ 404
+     * 日時の形式が不正(存在しない日付を含む)なら 400、タスクがない(他のユーザーのタスクを含む)なら 404
      */
     @PutMapping("/{id}/due")
     @Transactional
-    public ResponseEntity<?> setDue(@PathVariable("id") Long id, @RequestBody DueRequest request) {
-        Task task = taskRepository.findById(id).orElse(null);
+    public ResponseEntity<?> setDue(@AuthenticationPrincipal AppUserDetails user, @PathVariable("id") Long id,
+            @RequestBody DueRequest request) {
+        Task task = taskRepository.findByIdAndUserId(id, user.getId()).orElse(null);
         if (task == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
         }
@@ -127,7 +135,8 @@ public class TaskApiController {
      */
     @PostMapping("/{id}/tags")
     @Transactional
-    public ResponseEntity<?> addTag(@PathVariable("id") Long id, @RequestBody TagRequest request) {
+    public ResponseEntity<?> addTag(@AuthenticationPrincipal AppUserDetails user, @PathVariable("id") Long id,
+            @RequestBody TagRequest request) {
         String name = request == null || request.name() == null ? "" : request.name().strip();
         if (name.isEmpty()) {
             return badRequest("タグを入力してください。");
@@ -135,7 +144,7 @@ public class TaskApiController {
         if (name.length() > TAG_NAME_MAX_LENGTH) {
             return badRequest("タグは" + TAG_NAME_MAX_LENGTH + "文字以内で入力してください。");
         }
-        Task task = taskRepository.findById(id).orElse(null);
+        Task task = taskRepository.findByIdAndUserId(id, user.getId()).orElse(null);
         if (task == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
         }
@@ -154,8 +163,9 @@ public class TaskApiController {
      */
     @DeleteMapping("/{id}/tags/{tagId}")
     @Transactional
-    public ResponseEntity<?> removeTag(@PathVariable("id") Long id, @PathVariable("tagId") Long tagId) {
-        Task task = taskRepository.findById(id).orElse(null);
+    public ResponseEntity<?> removeTag(@AuthenticationPrincipal AppUserDetails user, @PathVariable("id") Long id,
+            @PathVariable("tagId") Long tagId) {
+        Task task = taskRepository.findByIdAndUserId(id, user.getId()).orElse(null);
         if (task == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
         }

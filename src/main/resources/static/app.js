@@ -8,6 +8,8 @@ const emptyEl = document.getElementById('empty');
 const listEl = document.getElementById('task-list');
 const searchInput = document.getElementById('search');
 const sortSelect = document.getElementById('sort');
+const currentUserEl = document.getElementById('current-user');
+const logoutButton = document.getElementById('logout');
 
 // 選択中のタスク ID(タグ入力欄を表示する対象)
 let selectedId = null;
@@ -17,9 +19,22 @@ let focusTagInput = false;
 let latestLoad = 0;
 
 function showError(message) {
-    errorEl.textContent = message;
-    errorEl.hidden = !message;
+    showMessage(errorEl, message);
 }
+
+// ログイン中のユーザー名を表示する(未ログインなら apiFetch がログイン画面へ移動する)
+async function loadCurrentUser() {
+    const res = await apiFetch('/api/auth/me');
+    if (res.ok) {
+        const me = await res.json();
+        currentUserEl.textContent = me.loginId;
+    }
+}
+
+logoutButton.addEventListener('click', async () => {
+    await apiFetch('/api/auth/logout', { method: 'POST', noRedirect: true });
+    navigate('/login.html');
+});
 
 // 一覧を取得して描画する(文字列はすべて textContent で入れ、HTML として解釈させない)。
 // 検索欄に入力があれば、タスク名またはタグで絞り込み、並び順の選択に従って並べる
@@ -34,7 +49,7 @@ async function loadTasks() {
     }
     const query = params.toString();
     const loadNo = ++latestLoad;
-    const res = await fetch(query ? `${API}?${query}` : API);
+    const res = await apiFetch(query ? `${API}?${query}` : API);
     if (loadNo !== latestLoad) {
         return;
     }
@@ -225,7 +240,7 @@ function renderDueForm(task) {
 }
 
 async function saveDue(taskId, dueAt, errorEl) {
-    const res = await fetch(`${API}/${taskId}/due`, {
+    const res = await apiFetch(`${API}/${taskId}/due`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dueAt }),
@@ -265,7 +280,7 @@ function renderTagForm(task) {
     tagForm.append(input, button, error);
     tagForm.addEventListener('submit', async (event) => {
         event.preventDefault();
-        const res = await fetch(`${API}/${task.id}/tags`, {
+        const res = await apiFetch(`${API}/${task.id}/tags`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: input.value }),
@@ -295,7 +310,7 @@ async function selectTask(id) {
 
 // タスクからタグを外す。選択状態は保ったまま一覧を更新する
 async function removeTag(taskId, tagId) {
-    const res = await fetch(`${API}/${taskId}/tags/${tagId}`, { method: 'DELETE' });
+    const res = await apiFetch(`${API}/${taskId}/tags/${tagId}`, { method: 'DELETE' });
     // 404 は、すでに他で外されている(またはタスクが削除済み)ということなので一覧を更新すれば足りる
     if (!res.ok && res.status !== 404) {
         showError('タグを外せませんでした。');
@@ -309,7 +324,7 @@ async function deleteTask(id) {
     if (!confirm('このタスクを削除しますか?')) {
         return;
     }
-    const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`${API}/${id}`, { method: 'DELETE' });
     // 404 は、すでに他で削除済みということなので一覧を更新すれば足りる
     if (!res.ok && res.status !== 404) {
         showError('タスクを削除できませんでした。');
@@ -321,7 +336,7 @@ async function deleteTask(id) {
 
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const res = await fetch(API, {
+    const res = await apiFetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: nameInput.value }),
@@ -349,4 +364,5 @@ searchInput.addEventListener('input', () => {
     searchTimer = setTimeout(loadTasks, 250);
 });
 
+loadCurrentUser();
 loadTasks();
