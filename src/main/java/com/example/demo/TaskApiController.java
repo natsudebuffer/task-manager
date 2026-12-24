@@ -89,6 +89,24 @@ public class TaskApiController {
         return ResponseEntity.ok(TaskResponse.from(task));
     }
 
+    /**
+     * タスクからタグを外す(タグ自体は tags テーブルに残り、他のタスクで使い回せる)。
+     * タスクがない、またはそのタグが付いていなければ 404
+     */
+    @DeleteMapping("/{id}/tags/{tagId}")
+    @Transactional
+    public ResponseEntity<?> removeTag(@PathVariable("id") Long id, @PathVariable("tagId") Long tagId) {
+        Task task = taskRepository.findById(id).orElse(null);
+        if (task == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
+        }
+        boolean removed = task.getTags().removeIf(tag -> tag.getId().equals(tagId));
+        if (!removed) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タグが見つかりません。"));
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     private static ResponseEntity<Map<String, String>> badRequest(String message) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("message", message));
     }

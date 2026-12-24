@@ -72,7 +72,18 @@ function renderTask(task) {
         tagsEl.className = 'tags';
         for (const tag of task.tags) {
             const chip = document.createElement('li');
-            chip.textContent = tag;
+
+            const label = document.createElement('span');
+            label.textContent = tag.name;
+
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'tag-remove';
+            removeButton.textContent = '×';
+            removeButton.setAttribute('aria-label', `タグ「${tag.name}」を外す`);
+            removeButton.addEventListener('click', () => removeTag(task.id, tag.id));
+
+            chip.append(label, removeButton);
             tagsEl.append(chip);
         }
         li.append(tagsEl);
@@ -131,6 +142,18 @@ function renderTagForm(task) {
 async function selectTask(id) {
     selectedId = selectedId === id ? null : id;
     focusTagInput = selectedId !== null;
+    await loadTasks();
+}
+
+// タスクからタグを外す。選択状態は保ったまま一覧を更新する
+async function removeTag(taskId, tagId) {
+    const res = await fetch(`${API}/${taskId}/tags/${tagId}`, { method: 'DELETE' });
+    // 404 は、すでに他で外されている(またはタスクが削除済み)ということなので一覧を更新すれば足りる
+    if (!res.ok && res.status !== 404) {
+        showError('タグを外せませんでした。');
+        return;
+    }
+    showError('');
     await loadTasks();
 }
 

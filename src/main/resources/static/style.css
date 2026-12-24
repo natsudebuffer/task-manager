@@ -16,7 +16,9 @@ button.task-name:hover { background: none; text-decoration: underline; }
 button.delete { margin: 0; padding: 4px 12px; font-size: .9rem; background: #dc2626; }
 button.delete:hover { background: #b91c1c; }
 ul.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-ul.tags li { padding: 2px 10px; font-size: .85rem; color: #1e40af; background: #dbeafe; border-radius: 999px; }
+ul.tags li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 10px; font-size: .85rem; color: #1e40af; background: #dbeafe; border-radius: 999px; }
+button.tag-remove { margin: 0; padding: 0 6px; font-size: 1rem; line-height: 1.2; color: #1e40af; background: none; border-radius: 999px; }
+button.tag-remove:hover { color: #fff; background: #dc2626; }
 .tag-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .tag-form input { flex: 1; min-width: 0; }
 .tag-form button { margin: 0; padding: 7px 16px; }
