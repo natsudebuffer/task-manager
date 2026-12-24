@@ -7,6 +7,7 @@ const errorEl = document.getElementById('error');
 const emptyEl = document.getElementById('empty');
 const listEl = document.getElementById('task-list');
 const searchInput = document.getElementById('search');
+const sortSelect = document.getElementById('sort');
 
 // 選択中のタスク ID(タグ入力欄を表示する対象)
 let selectedId = null;
@@ -21,11 +22,19 @@ function showError(message) {
 }
 
 // 一覧を取得して描画する(文字列はすべて textContent で入れ、HTML として解釈させない)。
-// 検索欄に入力があれば、タスク名またはタグで絞り込む
+// 検索欄に入力があれば、タスク名またはタグで絞り込み、並び順の選択に従って並べる
 async function loadTasks() {
     const keyword = searchInput.value.trim();
+    const params = new URLSearchParams();
+    if (keyword) {
+        params.set('q', keyword);
+    }
+    if (sortSelect.value !== 'created') {
+        params.set('sort', sortSelect.value);
+    }
+    const query = params.toString();
     const loadNo = ++latestLoad;
-    const res = await fetch(keyword ? `${API}?q=${encodeURIComponent(keyword)}` : API);
+    const res = await fetch(query ? `${API}?${query}` : API);
     if (loadNo !== latestLoad) {
         return;
     }
@@ -329,6 +338,9 @@ form.addEventListener('submit', async (event) => {
     searchInput.value = '';
     await loadTasks();
 });
+
+// 並び順を変えたら、すぐに一覧を取得し直す
+sortSelect.addEventListener('change', loadTasks);
 
 // 入力が止まってから 250ms 後に絞り込む
 let searchTimer = null;
