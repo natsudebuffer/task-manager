@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,11 +20,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class TaskApiController {
 
     private static final int NAME_MAX_LENGTH = 255;
+    private static final int TAG_NAME_MAX_LENGTH = 50;
 
     private final TaskRepository taskRepository;
+    private final TagRepository tagRepository;
 
-    public TaskApiController(TaskRepository taskRepository) {
+    public TaskApiController(TaskRepository taskRepository, TagRepository tagRepository) {
         this.taskRepository = taskRepository;
+        this.tagRepository = tagRepository;
     }
 
     /** タスク一覧(新しい順) */
@@ -56,6 +60,33 @@ public class TaskApiController {
         }
         taskRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * タスクにタグを追加する。同じ名前のタグがあればそれを使い、なければ新しく作る。
+     * すでに付いているタグを指定しても何も変わらない(200)。タスクがなければ 404、入力が不正なら 400
+     */
+    @PostMapping("/{id}/tags")
+    @Transactional
+    public ResponseEntity<?> addTag(@PathVariable("id") Long id, @RequestBody TagRequest request) {
+        String name = request == null || request.name() == null ? "" : request.name().strip();
+        if (name.isEmpty()) {
+            return badRequest("タグを入力してください。");
+        }
+        if (name.length() > TAG_NAME_MAX_LENGTH) {
+            return badRequest("タグは" + TAG_NAME_MAX_LENGTH + "文字以内で入力してください。");
+        }
+        Task task = taskRepository.findById(id).orElse(null);
+        if (task == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
+        }
+        Tag tag = tagRepository.findByName(name).orElseGet(() -> {
+            Tag created = new Tag();
+            created.setName(name);
+            return tagRepository.save(created);
+        });
+        task.getTags().add(tag);
+        return ResponseEntity.ok(TaskResponse.from(task));
     }
 
     private static ResponseEntity<Map<String, String>> badRequest(String message) {
