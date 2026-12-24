@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>タスク管理</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+    <h1>タスク管理</h1>
+
+    <form id="task-form">
+        <label for="name">タスク名</label>
+        <input type="text" id="name" name="name" maxlength="255" autocomplete="off" required autofocus>
+        <p class="error" id="error" hidden></p>
+        <button type="submit">確定</button>
+    </form>
+
+    <h2>タスク一覧</h2>
+    <p id="empty" hidden>登録されたタスクはありません。</p>
+    <ul id="task-list"></ul>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
