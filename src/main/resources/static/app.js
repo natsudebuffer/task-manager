@@ -6,29 +6,42 @@ const nameInput = document.getElementById('name');
 const errorEl = document.getElementById('error');
 const emptyEl = document.getElementById('empty');
 const listEl = document.getElementById('task-list');
+const searchInput = document.getElementById('search');
 
 // 選択中のタスク ID(タグ入力欄を表示する対象)
 let selectedId = null;
 // 再描画のあとにタグ入力欄へフォーカスを戻すかどうか
 let focusTagInput = false;
+// 最新の一覧取得リクエストの番号(入力が速いときに、古い応答で画面を上書きしないため)
+let latestLoad = 0;
 
 function showError(message) {
     errorEl.textContent = message;
     errorEl.hidden = !message;
 }
 
-// 一覧を取得して描画する(文字列はすべて textContent で入れ、HTML として解釈させない)
+// 一覧を取得して描画する(文字列はすべて textContent で入れ、HTML として解釈させない)。
+// 検索欄に入力があれば、タスク名またはタグで絞り込む
 async function loadTasks() {
-    const res = await fetch(API);
+    const keyword = searchInput.value.trim();
+    const loadNo = ++latestLoad;
+    const res = await fetch(keyword ? `${API}?q=${encodeURIComponent(keyword)}` : API);
+    if (loadNo !== latestLoad) {
+        return;
+    }
     if (!res.ok) {
         showError('タスク一覧を取得できませんでした。');
         return;
     }
     const tasks = await res.json();
+    if (loadNo !== latestLoad) {
+        return;
+    }
     if (!tasks.some((task) => task.id === selectedId)) {
         selectedId = null;
     }
     listEl.replaceChildren();
+    emptyEl.textContent = keyword ? '該当するタスクはありません。' : '登録されたタスクはありません。';
     emptyEl.hidden = tasks.length > 0;
     for (const task of tasks) {
         listEl.append(renderTask(task));
@@ -312,7 +325,16 @@ form.addEventListener('submit', async (event) => {
     showError('');
     nameInput.value = '';
     nameInput.focus();
+    // 絞り込み中でも、登録したタスクが一覧に見えるように検索欄を空にする
+    searchInput.value = '';
     await loadTasks();
+});
+
+// 入力が止まってから 250ms 後に絞り込む
+let searchTimer = null;
+searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadTasks, 250);
 });
 
 loadTasks();

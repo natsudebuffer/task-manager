@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** タスクの REST API(JSON)。画面はこの API を fetch で呼び出す */
@@ -31,10 +32,22 @@ public class TaskApiController {
         this.tagRepository = tagRepository;
     }
 
-    /** タスク一覧(新しい順) */
+    /**
+     * タスク一覧(新しい順)。
+     * q を指定すると、タスク名またはタグ名に q を含むタスクだけに絞り込む(前後の空白は無視、空なら全件)
+     */
     @GetMapping
-    public List<TaskResponse> list() {
-        return taskRepository.findAllByOrderByIdDesc().stream().map(TaskResponse::from).toList();
+    public List<TaskResponse> list(@RequestParam(name = "q", required = false) String q) {
+        String keyword = q == null ? "" : q.strip();
+        List<Task> tasks = keyword.isEmpty()
+                ? taskRepository.findAllByOrderByIdDesc()
+                : taskRepository.search("%" + escapeLike(keyword) + "%");
+        return tasks.stream().map(TaskResponse::from).toList();
+    }
+
+    /** LIKE の特殊文字(% _)と、エスケープ文字(!)を、文字そのものとして扱えるようにする */
+    private static String escapeLike(String text) {
+        return text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     /** タスクを登録する。入力が不正なら 400 */
