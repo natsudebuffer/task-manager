@@ -6,6 +6,10 @@ input[type=text] { width: 100%; box-sizing: border-box; padding: 8px 10px; font-
 button { margin-top: 12px; padding: 8px 20px; font-size: 1rem; color: #fff; background: #2563eb; border: 0; border-radius: 4px; cursor: pointer; }
 button:hover { background: #1d4ed8; }
 .error { color: #b91c1c; margin: 8px 0 0; }
-ul { padding-left: 20px; }
-li { padding: 4px 0; }
+ul { list-style: none; padding: 0; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #eee; }
+li span { overflow-wrap: anywhere; }
+.delete-form { margin: 0; }
+button.delete { margin: 0; padding: 4px 12px; font-size: .9rem; background: #dc2626; }
+button.delete:hover { background: #b91c1c; }
 a { color: #2563eb; }

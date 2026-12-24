@@ -11,7 +11,13 @@
     <h1>タスク一覧</h1>
     <p th:if="${#lists.isEmpty(tasks)}">登録されたタスクはありません。</p>
     <ul th:unless="${#lists.isEmpty(tasks)}">
-        <li th:each="task : ${tasks}" th:text="${task.name}">タスク名</li>
+        <li th:each="task : ${tasks}">
+            <span th:text="${task.name}">タスク名</span>
+            <form class="delete-form" method="post" th:action="@{/tasks/{id}/delete(id=${task.id})}"
+                  onsubmit="return confirm('このタスクを削除しますか?');">
+                <button type="submit" class="delete">削除</button>
+            </form>
+        </li>
     </ul>
     <p><a th:href="@{/}">タスクを登録する</a></p>
 </main>

@@ -3,6 +3,7 @@ package com.example.demo;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -39,6 +40,13 @@ public class TaskController {
         Task task = new Task();
         task.setName(trimmed);
         taskRepository.save(task);
+        return "redirect:/tasks";
+    }
+
+    /** 指定したタスクを削除し、一覧ページへ戻る(存在しない ID は何もしない) */
+    @PostMapping("/tasks/{id}/delete")
+    public String delete(@PathVariable("id") Long id) {
+        taskRepository.deleteById(id);
         return "redirect:/tasks";
     }
 
