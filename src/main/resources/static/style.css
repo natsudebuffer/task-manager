@@ -19,6 +19,14 @@ ul.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 ul.tags li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 10px; font-size: .85rem; color: #1e40af; background: #dbeafe; border-radius: 999px; }
 button.tag-remove { margin: 0; padding: 0 6px; font-size: 1rem; line-height: 1.2; color: #1e40af; background: none; border-radius: 999px; }
 button.tag-remove:hover { color: #fff; background: #dc2626; }
+.due { margin: 2px 0 0; font-size: .85rem; color: #6b7280; }
+.due-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.due-form .due-label { font-weight: 600; margin-right: 2px; }
+.due-form select { padding: 6px 4px; font-size: .95rem; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+.due-form button { margin: 0; padding: 7px 16px; }
+.due-form button.secondary { color: #374151; background: #e5e7eb; }
+.due-form button.secondary:hover { background: #d1d5db; }
+.due-form .error { flex-basis: 100%; margin: 0; }
 .tag-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .tag-form input { flex: 1; min-width: 0; }
 .tag-form button { margin: 0; padding: 7px 16px; }

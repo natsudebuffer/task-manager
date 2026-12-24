@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -60,6 +61,21 @@ public class TaskApiController {
         }
         taskRepository.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * タスクの期日を設定する。dueAt が null なら期日を解除する。
+     * 日時の形式が不正(存在しない日付を含む)なら 400、タスクがなければ 404
+     */
+    @PutMapping("/{id}/due")
+    @Transactional
+    public ResponseEntity<?> setDue(@PathVariable("id") Long id, @RequestBody DueRequest request) {
+        Task task = taskRepository.findById(id).orElse(null);
+        if (task == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", "タスクが見つかりません。"));
+        }
+        task.setDueAt(request == null ? null : request.dueAt());
+        return ResponseEntity.ok(TaskResponse.from(task));
     }
 
     /**
